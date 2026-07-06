@@ -190,6 +190,26 @@ test("login validation requires login id and password", () => {
     assert.equal(result.statusCode, 400);
 });
 
+test("login validation accepts username and password", () => {
+    const result = runMiddleware(validateLogin, {
+        username: "Parishi37",
+        password: "Password1@"
+    });
+
+    assert.equal(result.nextCalled, true);
+});
+
+test("login validation rejects email instead of username", () => {
+    const result = runMiddleware(validateLogin, {
+        email: "parishi@example.com",
+        password: "Password1@"
+    });
+
+    assert.equal(result.nextCalled, false);
+    assert.equal(result.statusCode, 400);
+    assert.match(result.payload.message, /Username/);
+});
+
 test("forgot password email validation accepts valid email", () => {
     const result = runMiddleware(validateForgotPasswordEmail, {
         email: "parishi@example.com"

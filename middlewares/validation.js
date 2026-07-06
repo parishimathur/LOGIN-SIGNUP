@@ -102,11 +102,11 @@ const validateOtp = (req, res, next) => {
 };
 
 const validateLogin = (req, res, next) => {
-  const loginId = req.body.loginId || req.body.email || req.body.username;
+  const { username } = req.body;
   const { password } = req.body;
 
-  if (!isString(loginId) || !isString(password)) {
-    return sendValidationError(res, "Username/email and password are required");
+  if (!isString(username) || !isString(password)) {
+    return sendValidationError(res, "Username and password are required");
   }
 
   next();

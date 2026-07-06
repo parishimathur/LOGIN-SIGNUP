@@ -1,3 +1,4 @@
+
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const db = require("../models");
@@ -6,11 +7,11 @@ const sendMail = require("../helpers/sendMail");
 
 const User = db.users;
 const OtpVerification = db.otpVerification;
-const { Op } = db.Sequelize;
 
 const OTP_EXPIRY_MS = 60 * 1000;
 
 class AuthServices {
+
     async signup(data) {
         const fullName = data.fullName.trim();
         const username = data.username.trim();
@@ -19,7 +20,7 @@ class AuthServices {
 
         const existingEmail = await User.findOne({ where: { email } });
 
-        if (existingEmail && existingEmail.isVerified) {
+        if (existingEmail) {
             return {
                 status: 409,
                 message: "Email already exists. Please login instead"
@@ -28,7 +29,7 @@ class AuthServices {
 
         const existingUsername = await User.findOne({ where: { username } });
 
-        if (existingUsername && existingUsername.email !== email) {
+        if (existingUsername) {
             return {
                 status: 409,
                 message: "Username already exists"
@@ -36,126 +37,35 @@ class AuthServices {
         }
 
         const hashedPassword = await bcrypt.hash(password, 10);
-        const userPayload = {
+
+        const user = await User.create({
             fullName,
             username,
             email,
-            password: hashedPassword,
-            isVerified: false
-        };
-
-        let user = existingEmail;
-
-        if (user) {
-            await user.update(userPayload);
-        } else {
-            user = await User.create(userPayload);
-        }
-
-        const otp = generateOtp();
-        const expiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
-
-        await OtpVerification.destroy({ where: { email } });
-        await OtpVerification.create({ email, otp, expiresAt });
-
-        const mailSent = await sendMail(email, otp);
-
-        if (!mailSent) {
-            await OtpVerification.destroy({ where: { email } });
-
-            if (!existingEmail) {
-                await User.destroy({ where: { id: user.id } });
-            }
-
-            return {
-                status: 500,
-                message: "Unable to send OTP. Please try again"
-            };
-        }
-
-        return {
-            status: 200,
-            message: "OTP sent to email. Please verify within 1 minute",
-            apiData: {
-                userId: user.id,
-                email,
-                otpExpiresInSeconds: 60
-            }
-        };
-    }
-
-    async verifyOtp(data) {
-        const email = data.email.trim().toLowerCase();
-        const otp = data.otp.trim();
-
-        const otpRecord = await OtpVerification.findOne({ where: { email } });
-
-        if (!otpRecord) {
-            return {
-                status: 400,
-                message: "OTP not found. Please signup again"
-            };
-        }
-
-        if (new Date(otpRecord.expiresAt).getTime() < Date.now()) {
-            await OtpVerification.destroy({ where: { email } });
-
-            return {
-                status: 400,
-                message: "OTP expired. Please submit signup again to get a new OTP"
-            };
-        }
-
-        if (otpRecord.otp !== otp) {
-            return {
-                status: 400,
-                message: "Invalid OTP"
-            };
-        }
-
-        const user = await User.findOne({ where: { email } });
-
-        if (!user) {
-            await OtpVerification.destroy({ where: { email } });
-
-            return {
-                status: 404,
-                message: "User not found. Please signup again"
-            };
-        }
-
-        await user.update({ isVerified: true });
-        await OtpVerification.destroy({ where: { email } });
+            password: hashedPassword
+        });
 
         const token = this.createToken(user);
 
         return {
             status: 200,
-            message: "Signup successful. Redirecting to dashboard",
+            message: "Signup successful",
             token,
-            redirectTo: "/dashboard",
             apiData: this.publicUser(user)
         };
     }
 
+
     async login(data) {
-        const loginId = (data.loginId || data.email || data.username).trim();
-        const emailLogin = loginId.toLowerCase();
+        const username = data.username.trim();
         const password = data.password;
 
-        const user = await User.findOne({
-            where: {
-                [Op.or]: [
-                    { email: emailLogin },
-                    { username: loginId }
-                ]
-            }
-        });
+        const user = await User.findOne({ where: { username } });
 
         if (!user) {
             return {
                 status: 401,
-                message: "Invalid username/email or password"
+                message: "Invalid username or password"
             };
         }
 
@@ -164,14 +74,7 @@ class AuthServices {
         if (!passwordMatches) {
             return {
                 status: 401,
-                message: "Invalid username/email or password"
-            };
-        }
-
-        if (!user.isVerified) {
-            return {
-                status: 403,
-                message: "Email not verified. Please complete OTP verification"
+                message: "Invalid username or password"
             };
         }
 
@@ -186,8 +89,10 @@ class AuthServices {
         };
     }
 
+
     async sendForgotPasswordOtp(data) {
         const email = data.email.trim().toLowerCase();
+
         const user = await User.findOne({ where: { email } });
 
         if (!user) {
@@ -197,18 +102,16 @@ class AuthServices {
             };
         }
 
-        if (!user.isVerified) {
-            return {
-                status: 403,
-                message: "Email is not verified. Please complete signup verification first"
-            };
-        }
-
         const otp = generateOtp();
         const expiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
 
         await OtpVerification.destroy({ where: { email } });
-        await OtpVerification.create({ email, otp, expiresAt });
+
+        await OtpVerification.create({
+            email,
+            otp,
+            expiresAt
+        });
 
         const mailSent = await sendMail(email, otp);
 
@@ -231,9 +134,11 @@ class AuthServices {
         };
     }
 
+
     async verifyForgotPasswordOtp(data) {
         const email = data.email.trim().toLowerCase();
         const otp = data.otp.trim();
+
         const otpResult = await this.validateOtpRecord(email, otp);
 
         if (otpResult.status !== 200) {
@@ -250,10 +155,12 @@ class AuthServices {
         };
     }
 
+
     async resetForgotPassword(data) {
         const email = data.email.trim().toLowerCase();
         const otp = data.otp.trim();
         const password = data.password;
+
         const otpResult = await this.validateOtpRecord(email, otp);
 
         if (otpResult.status !== 200) {
@@ -262,7 +169,10 @@ class AuthServices {
 
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        await otpResult.user.update({ password: hashedPassword });
+        await otpResult.user.update({
+            password: hashedPassword
+        });
+
         await OtpVerification.destroy({ where: { email } });
 
         return {
@@ -271,6 +181,7 @@ class AuthServices {
             redirectTo: "/signin"
         };
     }
+
 
     async validateOtpRecord(email, otp) {
         const user = await User.findOne({ where: { email } });
@@ -314,6 +225,7 @@ class AuthServices {
         };
     }
 
+
     createToken(user) {
         return jwt.sign(
             {
@@ -326,15 +238,35 @@ class AuthServices {
         );
     }
 
+
     publicUser(user) {
         return {
             id: user.id,
             fullName: user.fullName,
             username: user.username,
-            email: user.email,
-            isVerified: user.isVerified
+            email: user.email
         };
     }
+
+
+    async logout() {
+
+    try {
+
+        return {
+            status: 200,
+            message: "Logout Successful"
+        };
+
+    } catch (error) {
+
+        console.error(error);
+        throw error;
+
+    }
+
 }
+    }
 
 module.exports = new AuthServices();
+
