@@ -17,6 +17,9 @@ const connectDB = async () => {
 // register models
 db.users = require("./users")(sequelize, Sequelize);
 db.otpVerification = require("./otp_verification")(sequelize, Sequelize);
+db.rules = require("./rules")(sequelize, Sequelize);
+db.orders = require("./orders")(sequelize, Sequelize);
+db.results = require("./results")(sequelize, Sequelize);
 db.sequelize = sequelize;
 db.Sequelize = Sequelize;
 

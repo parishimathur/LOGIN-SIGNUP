@@ -1,0 +1,31 @@
+[
+  {
+    "ruleCode": "COOPERATIVE_CHECKBOX",
+    "value": "NO"
+  },
+  {
+    "ruleCode": "VEHICLE_STORAGE",
+    "value": "ATTACHED GARAGE"
+  },
+  {
+    "ruleCode": "APPRAISER_FEE",
+    "value": "$500"
+  },
+  {
+    "ruleCode": "ATTACHMENT_TYPE",
+    "value": "DETACHED"
+  },
+  {
+    "ruleCode": "BROADBAND_INTERNET_AVAILABLE",
+    "value": "YES"
+  },
+  {
+    "ruleCode": "DISASTER_MITIGATION_COMMENTARY",
+    "value": "The subject is located in an area with a moderate risk of seismic activity (Zone 2B). Structural mitigation features include a reinforced concrete foundation, anchor bolts tying the sill plate to the foundation, and strapped water heaters to prevent tipping, all conforming to local building codes at the time of construction. No active local disaster declarations apply."
+  },
+  {
+    "ruleCode": "KNOWN_EFFICIENCY_RATINGS",
+    "value": "66"
+  }
+]
+

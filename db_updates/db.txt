@@ -27,3 +27,46 @@ otp VARCHAR(6),
 
 expiresAt DATETIME
 );
+
+CREATE TABLE rules(
+    ruleId  INT PRIMARY KEY AUTO_INCREMENT,
+    ruleCode VARCHAR(500),
+    parameters VARCHAR(700),
+    data VARCHAR(1000)
+);
+
+CREATE TABLE orders(
+
+    orderId INT PRIMARY KEY AUTO_INCREMENT,
+
+    orderTitle VARCHAR(500) NOT NULL,
+
+    orderDescription VARCHAR(500),
+
+    fileName VARCHAR(255) NOT NULL,
+
+    filePath VARCHAR(500) NOT NULL,
+
+    uploadedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+
+);
+
+CREATE TABLE results(
+
+    resultId INT PRIMARY KEY AUTO_INCREMENT,
+
+    orderId INT NOT NULL,
+
+    ruleId INT NOT NULL,
+
+    status ENUM('PASS','FAIL'),
+
+    remarks VARCHAR(300),
+
+    createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY(orderId) REFERENCES orders(orderId),
+
+    FOREIGN KEY(ruleId) REFERENCES rules(ruleId)
+
+);
