@@ -1,7 +1,8 @@
 const db = require("../models");
+const axios = require("axios");
+const FormData = require("form-data");
 const fs = require("fs");
-const path = require("path");
-
+const { Op } = require("sequelize");
 const Orders = db.orders;
 const Rules = db.rules;
 const Results = db.results;
@@ -11,18 +12,13 @@ class OrderServices {
     async upload(body, file) {
 
         try {
-
             const { orderTitle, orderDescription } = body;
-
-            // Only PDF is mandatory
             if (!file) {
                 return {
                     status: 400,
                     message: "Please upload a PDF."
                 };
             }
-
-            // Save Order
             const newOrder = await Orders.create({
                 orderTitle,
                 orderDescription,
@@ -30,35 +26,27 @@ class OrderServices {
                 filePath: file.path
             });
 
-            // Fetch all rules
             const allRules = await Rules.findAll();
+          const form = new FormData();
 
-            // Read output.json
-            const jsonPath = path.join(__dirname, "../json/output.json");
+form.append("file",fs.createReadStream(file.path));
 
-            if (!fs.existsSync(jsonPath)) {
-                return {
-                    status: 404,
-                    message: "output.json not found."
-                };
-            }
+const response = await axios.post( "http://127.0.0.1:8000/extract",form,
+    {
+        headers: form.getHeaders()
+    }
+);
 
-            const jsonData = JSON.parse(
-                fs.readFileSync(jsonPath, "utf8")
-            );
-
+const jsonData = response.data.data;
             let passCount = 0;
             const responseArray = [];
 
-            // Compare every rule
             for (const rule of allRules) {
-
                 const matchedRule = jsonData.find(item =>
                     item.ruleCode === rule.ruleCode
                 );
 
                 let status = "FAIL";
-
                 if (
                     matchedRule &&
                     matchedRule.value &&
@@ -69,14 +57,12 @@ class OrderServices {
                     passCount++;
                 }
 
-                // Save result
                 await Results.create({
                     orderId: newOrder.orderId,
                     ruleId: rule.ruleId,
                     status: status
                 });
 
-                // Response array
                 responseArray.push({
                     ruleId: rule.ruleId,
                     ruleCode: rule.ruleCode,
@@ -86,11 +72,19 @@ class OrderServices {
                 });
             }
 
-            // Calculate percentage
             const percentage = Number(
                 ((passCount / allRules.length) * 100).toFixed(2)
             );
-
+            await Orders.update(
+    {
+        percentage: percentage
+    },
+    {
+        where: {
+            orderId: newOrder.orderId
+        }
+    }
+);
             return {
                 status: 200,
                 message: "Comparison completed successfully.",
@@ -107,15 +101,88 @@ class OrderServices {
             };
 
         } catch (error) {
-
             console.log(error);
-
             return {
                 status: 500,
                 message: error.message
             };
         }
     }
+async history() {
+    try {
+        const history = await Orders.findAll({
+            attributes: [
+                "orderId",
+                "fileName",
+                "percentage"
+            ],
+            order: [
+                ["orderId", "DESC"]
+            ]
+        });
+        return {
+            status: 200,
+            message: "History fetched successfully!",
+            apiData: history
+        };
+    } catch (error) {
+        console.log(error);
+        return {
+            status: 500,
+            message: error.message
+        };
+    }
 }
 
+async historyDetails(orderId) {
+    try {
+        const order = await Orders.findOne({
+            where: {
+                orderId: orderId
+            },
+            attributes: [
+                "fileName",
+                "percentage"
+            ]
+        });
+        if (!order) {
+            return {
+                status: 404,
+                message: "Order not found."
+            };
+        }
+        const results = await Results.findAll({
+            where: {
+                orderId: orderId
+            },
+            include: [
+                {
+                    model: Rules,
+                    attributes: [
+                        "ruleCode",
+                        "data"
+                    ]}
+            ]
+        });
+        const comparison = results.map(item => ({
+            ruleCode: item.rule.ruleCode,
+            expected: item.rule.data,
+            status: item.status
+        }));
+        return {
+            status: 200,
+            message: "Comparison fetched successfully.",
+            apiData: {
+                fileName: order.fileName,
+                percentage: order.percentage,
+                results: comparison
+            }};
+    } catch (error) {
+        console.log(error);
+        return {
+            status: 500,
+            message: error.message
+        };}
+}
+}
 module.exports = new OrderServices();

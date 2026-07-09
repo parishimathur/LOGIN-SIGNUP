@@ -23,7 +23,22 @@ db.results = require("./results")(sequelize, Sequelize);
 db.sequelize = sequelize;
 db.Sequelize = Sequelize;
 
-// export both
+
 db.connectDB = connectDB;
 
+db.orders.hasMany(db.results, {
+    foreignKey: "orderId"
+});
+
+db.results.belongsTo(db.orders, {
+    foreignKey: "orderId"
+});
+
+db.rules.hasMany(db.results, {
+    foreignKey: "ruleId"
+});
+
+db.results.belongsTo(db.rules, {
+    foreignKey: "ruleId"
+});
 module.exports = db;
