@@ -10,13 +10,12 @@ const Results = db.results;
 class OrderServices {
 
     async upload(body, file) {
-
-        try {
+            try {
             const { orderTitle, orderDescription } = body;
             if (!file) {
                 return {
                     status: 400,
-                    message: "Please upload a PDF."
+                    message: "Please upload a PDF!"
                 };
             }
             const newOrder = await Orders.create({
@@ -36,7 +35,7 @@ const response = await axios.post( "http://127.0.0.1:8000/extract",form,
         headers: form.getHeaders()
     }
 );
-
+ 
 const jsonData = response.data.data;
             let passCount = 0;
             const responseArray = [];
@@ -110,9 +109,12 @@ const jsonData = response.data.data;
     }
 async history() {
     try {
+
         const history = await Orders.findAll({
             attributes: [
                 "orderId",
+                "orderTitle",
+                "orderDescription",
                 "fileName",
                 "percentage"
             ],
@@ -120,13 +122,17 @@ async history() {
                 ["orderId", "DESC"]
             ]
         });
+
         return {
             status: 200,
             message: "History fetched successfully!",
             apiData: history
         };
+
     } catch (error) {
+
         console.log(error);
+
         return {
             status: 500,
             message: error.message
@@ -136,15 +142,17 @@ async history() {
 
 async historyDetails(orderId) {
     try {
-        const order = await Orders.findOne({
-            where: {
-                orderId: orderId
-            },
-            attributes: [
-                "fileName",
-                "percentage"
-            ]
-        });
+       const order = await Orders.findOne({
+    where: {
+        orderId: orderId
+    },
+    attributes: [
+        "orderTitle",
+        "orderDescription",
+        "fileName",
+        "percentage"
+    ]
+});
         if (!order) {
             return {
                 status: 404,
@@ -173,6 +181,8 @@ async historyDetails(orderId) {
             status: 200,
             message: "Comparison fetched successfully.",
             apiData: {
+                orderTitle: order.orderTitle,
+                orderDescription: order.orderDescription,
                 fileName: order.fileName,
                 percentage: order.percentage,
                 results: comparison
