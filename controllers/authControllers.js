@@ -71,3 +71,31 @@ exports.logout=async(req,res)=>{
         });
     }
     }
+
+
+    exports.profile=async (req,res)=>{
+      try{
+        const user=req.user;
+        const result=await authServices.profile(user);
+        return res.status(result.status).json(result);
+      }catch(error){
+        console.log(error);
+        return res.status(500).json({
+            status:500,
+            message:error.message
+        });
+      }  
+      }
+        
+    exports.changePassword = async (req, res) => {
+    try {
+        const result = await authServices.changePassword(req.user,req.body);
+        return res.status(result.status).json(result);
+    } catch (error) {
+        console.log(error);
+        return res.status(500).json({
+            status: 500,
+            message: error.message
+        });
+    }
+};

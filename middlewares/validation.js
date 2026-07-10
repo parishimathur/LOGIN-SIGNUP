@@ -147,11 +147,44 @@ const validateResetPassword = (req, res, next) => {
 
   next();
 };
+const validateChangePassword = (req, res, next) => {
+
+    const {
+        oldPassword,
+        newPassword,
+        confirmPassword
+    } = req.body;
+
+    if (
+        !isString(oldPassword) ||
+        !isString(newPassword) ||
+        !isString(confirmPassword)
+    ) {
+        return sendValidationError(
+            res,
+            "Old password, new password and confirm password are required"
+        );
+    }
+
+    if (!validatePasswordValue(newPassword)) {
+        return sendValidationError(res, passwordMessage);
+    }
+
+    if (newPassword !== confirmPassword) {
+        return sendValidationError(
+            res,
+            "New password and confirm password do not match"
+        );
+    }
+
+    next();
+};
 
 module.exports = {
   validateSignup,
   validateOtp,
   validateLogin,
   validateForgotPasswordEmail,
-  validateResetPassword
+  validateResetPassword,
+  validateChangePassword
 };

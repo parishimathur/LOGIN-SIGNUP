@@ -41,4 +41,11 @@ db.rules.hasMany(db.results, {
 db.results.belongsTo(db.rules, {
     foreignKey: "ruleId"
 });
+db.users.hasMany(db.orders, {
+    foreignKey: "userId"
+});
+
+db.orders.belongsTo(db.users, {
+    foreignKey: "userId"
+});
 module.exports = db;

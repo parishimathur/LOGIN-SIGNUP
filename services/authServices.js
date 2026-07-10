@@ -266,7 +266,91 @@ class AuthServices {
     }
 
 }
-    }
 
+async profile(user) {
+    try {
+        const userData = await User.findOne({
+            where: {
+                id: user.id},
+            attributes: [
+                "fullName",
+                "email"
+            ]
+        });
+        if (!userData) {
+            return {
+                status: 404,
+                message: "User not found"
+            };
+        }
+        return {
+            status: 200,
+            message: "Profile fetched successfully",
+            apiData: userData
+        };
+    } catch (error) {
+        console.log(error);
+        return {
+            status: 500,
+            message: error.message
+        };
+    }}
+
+    async changePassword(user, data) {
+    try {
+        const {
+            oldPassword,
+            newPassword
+        } = data;
+        const existingUser = await User.findOne({
+            where: {
+                id: user.id
+            }
+        });
+        if (!existingUser) {
+            return {
+                status: 404,
+                message: "User not found"
+            };
+        }
+        const isMatch = await bcrypt.compare(
+            oldPassword,
+            existingUser.password
+        );
+        if (!isMatch) {
+            return {
+                status: 400,
+                message: "Old password is incorrect"
+            };
+        }
+        const samePassword = await bcrypt.compare(
+            newPassword,
+            existingUser.password
+        );
+        if (samePassword) {
+            return {
+                status: 400,
+                message: "New password cannot be same as old password"
+            };
+        }
+        const hashedPassword = await bcrypt.hash(
+            newPassword,
+            10
+        );
+        await existingUser.update({
+            password: hashedPassword
+        });
+        return {
+            status: 200,
+            message: "Password changed successfully"
+        };
+    }catch (error) {
+        console.log(error);
+        return {
+            status: 500,
+            message: error.message
+        };
+    }}
+}
 module.exports = new AuthServices();
 
